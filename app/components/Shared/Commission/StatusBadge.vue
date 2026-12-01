@@ -86,8 +86,9 @@ const statusLabels: Record<
     icon: 'i-lucide-sparkles',
   },
 };
-const thisLabel =
-  statusLabels[props.status as CommissionStatusType] || defaultLabel;
+const thisLabel = computed(() => {
+  return statusLabels[props.status as CommissionStatusType] ?? defaultLabel;
+});
 </script>
 
 <template>
