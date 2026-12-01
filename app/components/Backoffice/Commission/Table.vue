@@ -1,11 +1,6 @@
 <script setup lang="ts">
 import type { SelectItem, TableColumn, TableRow } from '@nuxt/ui';
-import {
-  BackofficeCommissionEditSlideover,
-  SharedCommissionStatusBadge,
-  UButton,
-  UTooltip,
-} from '#components';
+import { BackofficeCommissionEditSlideover } from '#components';
 import type { CommissionStatusType } from '~~/shared/enums/Commissions';
 
 const props = defineProps<{
@@ -54,65 +49,10 @@ const columns: TableColumn<DeserializedCommissionWithCustomer>[] = [
     id: 'id',
     accessorKey: '_id',
     header: '#',
-    cell: ({ row }) => {
-      const thisCommission = row.original;
-      const idDigit = thisCommission._id.substring(
-        thisCommission._id.length - 6,
-      );
-      return h('div', { class: 'flex items-center gap-2' }, [
-        h(UButton, {
-          onClick: () => copyCommissionLink(thisCommission._id),
-          icon: 'i-lucide-link-2',
-          size: 'sm',
-          variant: 'soft',
-          color: 'neutral',
-        }),
-        h(
-          UTooltip,
-          { text: 'Copy full commission ID', delayDuration: 0 },
-          {
-            default: () =>
-              h(
-                'span',
-                {
-                  onClick: (e: MouseEvent) => {
-                    e.stopPropagation();
-                    copyCommissionId(thisCommission._id);
-                  },
-                  class: 'font-mono uppercase',
-                },
-                idDigit,
-              ),
-          },
-        ),
-      ]);
-    },
   },
   {
     id: 'customer',
     header: 'Customer',
-    cell: ({ row }) => {
-      const thisCommission = row.original;
-      const { name, vrc_id } = thisCommission.customer;
-      const items = [h('span', { class: 'font-semibold' }, name)];
-      if (vrc_id)
-        items.unshift(
-          h(UButton, {
-            variant: 'soft',
-            color: 'neutral',
-            size: 'sm',
-            icon: 'i-heroicons-arrow-top-right-on-square-16-solid',
-            onClick: () => {
-              const baseURI = 'https://vrchat.com/home/user';
-              navigateTo(`${baseURI}/${vrc_id}`, {
-                external: true,
-                open: { target: '_blank' },
-              });
-            },
-          }),
-        );
-      return h('div', { class: 'space-x-2' }, items);
-    },
   },
   {
     accessorKey: 'status',
@@ -124,37 +64,16 @@ const columns: TableColumn<DeserializedCommissionWithCustomer>[] = [
         'status',
         statusFilterOptions,
       ),
-    cell: ({ row }) =>
-      h(SharedCommissionStatusBadge, {
-        status: row.original.status,
-        size: 'md',
-      }),
   },
   {
     accessorKey: 'created_at',
     sortingFn: 'datetime',
     header: ({ column }) => sortingHeader('Created at', column),
-    cell: ({ row }) =>
-      new Date(row.getValue('created_at')).toLocaleString('en-US', {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-      }),
   },
   {
     accessorKey: 'updated_at',
     sortingFn: 'datetime',
     header: ({ column }) => sortingHeader('Updated at', column),
-    cell: ({ row }) =>
-      new Date(row.getValue('updated_at')).toLocaleString('en-US', {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-      }),
   },
 ];
 
@@ -164,6 +83,13 @@ function onRowSelect(
 ) {
   editSlideoverOverlay.open({
     commission_id: row.original._id,
+  });
+}
+
+function openVrchatProfile(vrcId: string) {
+  navigateTo(`https://vrchat.com/home/user/${vrcId}`, {
+    external: true,
+    open: { target: '_blank' },
   });
 }
 </script>
@@ -176,6 +102,64 @@ function onRowSelect(
     :loading="props.loading"
     @select="onRowSelect"
   >
+    <template #id-cell="{ row }">
+      <div class="flex items-center gap-2">
+        <UButton
+          icon="i-lucide-link-2"
+          size="sm"
+          variant="soft"
+          color="neutral"
+          @click="copyCommissionLink(row.original._id)"
+        />
+        <UTooltip text="Copy full commission ID" :delay-duration="0">
+          <button
+            class="font-mono uppercase"
+            type="button"
+            @click.stop="copyCommissionId(row.original._id)"
+          >
+            {{ row.original._id.slice(-6) }}
+          </button>
+        </UTooltip>
+      </div>
+    </template>
+    <template #customer-cell="{ row }">
+      <div class="space-x-2">
+        <UButton
+          v-if="row.original.customer.vrc_id"
+          variant="soft"
+          color="neutral"
+          size="sm"
+          icon="i-heroicons-arrow-top-right-on-square-16-solid"
+          @click="openVrchatProfile(row.original.customer.vrc_id)"
+        />
+        <span class="font-semibold">{{ row.original.customer.name }}</span>
+      </div>
+    </template>
+    <template #status-cell="{ row }">
+      <SharedCommissionStatusBadge :status="row.original.status" size="md" />
+    </template>
+    <template #created_at-cell="{ row }">
+      {{
+        new Date(row.original.created_at).toLocaleString('en-US', {
+          day: 'numeric',
+          month: 'short',
+          year: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit',
+        })
+      }}
+    </template>
+    <template #updated_at-cell="{ row }">
+      {{
+        new Date(row.original.updated_at).toLocaleString('en-US', {
+          day: 'numeric',
+          month: 'short',
+          year: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit',
+        })
+      }}
+    </template>
     <template #loading>
       <div class="space-y-3 p-4">
         <USkeleton v-for="row in 4" :key="row" class="h-8 w-full" />
